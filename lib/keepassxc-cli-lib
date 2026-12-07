@@ -23,11 +23,6 @@ attach_deployment_keypair_for_repo() {
     done
 }
 
-get_default_deployment_keys_group_path_for_organization() {
-    local organization=$1
-    printf "%s" "/Home/SSH/${organization} Deploy Keys"
-}
-
 create_deployment_keys_group_if_missing() {
     [ $QUIET_KEEPASS_CLI ] && local quiet="--quiet" || local quiet=""
     if ! unlock | keepassxc-cli ls $quiet "$KEEPASS_DB" "$DEPLOYMENT_KEYS_GROUP_PATH_IN_DB" > /dev/null 2>&1; then

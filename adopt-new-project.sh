@@ -10,6 +10,7 @@ SCRIPT_DIR="$(get_absolute_path_to_parent_dir_of_this_script "$0")"
 LIB_DIR="${SCRIPT_DIR}/lib"
 
 # source functions from libraries
+. "${LIB_DIR}/adopt-lib"
 . "${LIB_DIR}/chezmoi-lib"
 . "${LIB_DIR}/gh-lib"
 . "${LIB_DIR}/git-lib"
@@ -92,6 +93,7 @@ $script_name ~/src/new-project \\
   --private \\
   --push-keepass-db \\
   --push-chezmoi \\
+  --push-repository
 
 Example in an organization:
 $script_name ~/src/new-project \\
@@ -99,43 +101,10 @@ $script_name ~/src/new-project \\
   --private \\
   --push-keepass-db \\
   --push-chezmoi \\
+  --push-repository
 EOF
 )
 
-show_help() {
-    echo "$help_text"
-}
-
-help_option_used() {
-    for arg in "$@"; do
-        if [ "$arg" = "-h" -o "$arg" = "--help" ]; then
-            return 0
-        fi
-    done
-    return 1
-}
-
-starts_with_a_hyphen() {
-    [ "${1#-}" != "$1" ]
-}
-
-is_a_positional_argument() {
-    ! starts_with_a_hyphen "$1"
-}
-
-evaluate_relative_project_dir() {
-    printf "%s" $(readlink -f -- "$1")
-}
-
-parse_optional_positional_argument() {
-    if [ $# -gt 0 ] && is_a_positional_argument "$1"; then
-        printf "%s" $(evaluate_relative_project_dir "$1")
-        return 0
-    else
-        printf "$DEFAULT_PROJECT_DIR"
-        return 1
-    fi
-}
 set_defaults() {
     PROJECT_DESCRIPTION=""
     ORGANIZATION=""
@@ -205,23 +174,7 @@ parse_cli() {
             :) echo "Option -$OPTARG requires an argument" >&2; exit 1 ;;
         esac
     done
-}
-
-set_defaults_depending_on_the_organization() {
-    if [ -z "$DEPLOYMENT_KEYS_DIR" ]; then
-        if [ -n "$ORGANIZATION" ]; then
-            DEPLOYMENT_KEYS_DIR=$(get_default_deployment_keys_dir_for_organization "$ORGANIZATION")
-        else
-            DEPLOYMENT_KEYS_DIR=$DEFAULT_DEPLOYMENT_KEYS_DIR
-        fi
-    fi
-    if [ -z "$DEPLOYMENT_KEYS_GROUP_PATH_IN_DB" ]; then
-        if [ -n "$ORGANIZATION" ]; then
-            DEPLOYMENT_KEYS_GROUP_PATH_IN_DB=$(get_default_deployment_keys_group_path_for_organization "$ORGANIZATION")
-        else
-            DEPLOYMENT_KEYS_GROUP_PATH_IN_DB=$DEFAULT_DEPLOYMENT_KEYS_GROUP_PATH_IN_DB
-        fi
-    fi
+    set_keys_dir_and_group_with_regards_to_organization
 }
 
 set_color_variables

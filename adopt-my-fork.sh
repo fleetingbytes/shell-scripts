@@ -10,6 +10,7 @@ SCRIPT_DIR="$(get_absolute_path_to_parent_dir_of_this_script "$0")"
 LIB_DIR="${SCRIPT_DIR}/lib"
 
 # source functions from libraries
+. "${LIB_DIR}/adopt-lib"
 . "${LIB_DIR}/chezmoi-lib"
 . "${LIB_DIR}/gh-lib"
 . "${LIB_DIR}/git-lib"
@@ -26,7 +27,7 @@ ENCRYPTED_KEEPASS_PASSWORD=${SSH_DIR}/keepass-password.age
 
 DEFAULT_KEEPASS_DB="$HOME/src/chazre/KeePassDB.kdbx"
 DEFAULT_DEPLOYMENT_KEYS_DIR="$HOME/.ssh/github_deploy_keys"
-DEFAULT_DEPLOYMENT_KEYS_GROUP_PATH_IN_DB="/Home/SSH/GitHub Deploy Keys"
+DEFAULT_DEPLOYMENT_KEYS_GROUP_PATH_IN_DB="$(get_default_deployment_keys_group_path_for_organization "GitHub")"
 DEFAULT_PROJECT_DIR=$(pwd)
 
 script_name=$(basename $0 | rev | cut -d / -f 1 | rev)
@@ -85,32 +86,11 @@ $script_name dotfiles-1 \\
 
 Example for a fork in an organization:
 $script_name dotfiles-1 \\
-  --organization=bdellium \\
+  --organization=bdellium-de \\
   --push-keepass \\
   --push-chezmoi \\
 EOF
 )
-
-show_help() {
-    echo "$help_text"
-}
-
-help_option_used() {
-    for arg in "$@"; do
-        if [ "$arg" = "-h" -o "$arg" = "--help" ]; then
-            return 0
-        fi
-    done
-    return 1
-}
-
-starts_with_a_hyphen() {
-    [ "${1#-}" != "$1" ]
-}
-
-is_a_positional_argument() {
-    ! starts_with_a_hyphen "$1"
-}
 
 set_defaults() {
     ORGANIZATION=""
@@ -167,30 +147,13 @@ parse_cli() {
             :) echo "Option -$OPTARG requires an argument" >&2; exit 1 ;;
         esac
     done
-}
-
-set_defaults_depending_on_the_organization() {
-    if [ -z "$DEPLOYMENT_KEYS_DIR" ]; then
-        if [ -n "$ORGANIZATION" ]; then
-            DEPLOYMENT_KEYS_DIR=$(get_default_deployment_keys_dir_for_organization "$ORGANIZATION")
-        else
-            DEPLOYMENT_KEYS_DIR=$DEFAULT_DEPLOYMENT_KEYS_DIR
-        fi
-    fi
-    if [ -z "$DEPLOYMENT_KEYS_GROUP_PATH_IN_DB" ]; then
-        if [ -n "$ORGANIZATION" ]; then
-            DEPLOYMENT_KEYS_GROUP_PATH_IN_DB=$(get_default_deployment_keys_group_path_for_organization "$ORGANIZATION")
-        else
-            DEPLOYMENT_KEYS_GROUP_PATH_IN_DB=$DEFAULT_DEPLOYMENT_KEYS_GROUP_PATH_IN_DB
-        fi
-    fi
+    set_keys_dir_and_group_with_regards_to_organization
 }
 
 set_color_variables
 
 set_defaults
 parse_cli "$@"
-set_defaults_depending_on_the_organization
 
 exit_if_remote_has_changed "$(dirname $KEEPASS_DB)" "$(chezmoi source-path)"
 
