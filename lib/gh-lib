@@ -4,19 +4,30 @@ get_repo_names_urls_and_ssh_urls() {
 
 get_url_and_ssh_url() {
     local repo_name=$1
-    printf "$(gh repo list --json "name,url,sshUrl" --jq ".[] | select(.name == \"$repo_name\") | [.url, .sshUrl] | join(\" \")")"
+    local organization=$2
+    printf "$(gh repo list ${organization:+"$organization"} --json "name,url,sshUrl" --jq ".[] | select(.name == \"$repo_name\") | [.url, .sshUrl] | join(\" \")")"
 }
 
 add_deployment_key_to_gh_repo() {
     local repo_name=$1
+    local organization=$2
     local key_file_name=$repo_name
-    local git_user_name=$(git config get user.name)
+    local owner=$(get_repo_owner "$organization")
     local public_key_file="${DEPLOYMENT_KEYS_DIR}/${key_file_name}.pub"
-    gh repo deploy-key add --repo "${git_user_name}/${repo_name}" --allow-write --title "Deployment key for ${repo_name} from dotfiles" "$public_key_file" 2> /dev/null
+    gh repo deploy-key add --repo "${owner}/${repo_name}" --allow-write --title "Deployment key for ${repo_name} from dotfiles" "$public_key_file" 2> /dev/null
 }
 
 get_git_user_name() {
     printf "$(git config get user.name)"
+}
+
+get_repo_owner() {
+    local organization=$1
+    if [ -n "$organization" ]; then
+        printf "%s" "$organization"
+    else
+        get_git_user_name
+    fi
 }
 
 get_key_ids_and_public_keys_of_gh_repo() {
@@ -63,7 +74,10 @@ create_remote_repository() {
     local project_name=$1
     local project_description=$2
     local private=$3
+    local organization=$4
+    local repo_slug=$project_name
+    [ -n "$organization" ] && repo_slug="${organization}/${project_name}"
     [ $private ] && local kind="private" || local kind="public"
     printf "%s %s %s\n" "Creating new" "$kind" "GitHub repository"
-    gh repo create $project_name --$kind --description "$project_description"
+    gh repo create "$repo_slug" --$kind --description "$project_description"
 }
