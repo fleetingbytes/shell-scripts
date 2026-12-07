@@ -23,6 +23,13 @@ attach_deployment_keypair_for_repo() {
     done
 }
 
+create_deployment_keys_group_if_missing() {
+    [ $QUIET_KEEPASS_CLI ] && local quiet="--quiet" || local quiet=""
+    if ! unlock | keepassxc-cli ls $quiet "$KEEPASS_DB" "$DEPLOYMENT_KEYS_GROUP_PATH_IN_DB" > /dev/null 2>&1; then
+        unlock | keepassxc-cli mkdir $quiet "$KEEPASS_DB" "$DEPLOYMENT_KEYS_GROUP_PATH_IN_DB"
+    fi
+}
+
 create_deployment_key_entry() {
     local repo_name=$1
     local url=$2

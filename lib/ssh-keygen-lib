@@ -4,9 +4,15 @@ create_ssh_keypair() {
     ssh-keygen -q -t ed25519 -f "$path_to_private_key" -N "" -C "$comment"
 }
 
+get_default_deployment_keys_dir_for_organization() {
+    local organization=$1
+    printf "%s" "${SSH_DIR}/${organization}_deploy_keys"
+}
+
 create_keypair_for_deployment() {
     local repo_name=$1
     local repo_ssh_url=$2
+    mkdir -p -m 700 "$DEPLOYMENT_KEYS_DIR"
     create_ssh_keypair "${DEPLOYMENT_KEYS_DIR}/${repo_name}" "Deployment key for ${repo_ssh_url}"
 }
 
