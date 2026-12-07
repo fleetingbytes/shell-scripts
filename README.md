@@ -21,8 +21,8 @@ By default everything happens in my own GitHub account, with the deploy keys in 
 With `-o, --organization <org>` the repository (or fork) belongs to a GitHub organization instead. Unless overridden by `-s` and `-g`, the deploy keys then go to `~/.ssh/<org>_deploy_keys` and the KeePass group is `/Home/SSH/<org> Deploy Keys`, which is created if it does not exist. The chezmoi dotfiles follow the deploy keys directory.
 
 ```sh
-adopt-new-project.sh -n new-project -d "What it does" -o bdellium -pKCR
-adopt-my-fork.sh some-fork -o bdellium -KC
+adopt-new-project.sh --name=new-project --description="What it does" --organization=bdellium-de --private --push-keepass-db --push-chezmoi --push-repository
+adopt-my-fork.sh some-fork --organization=bdellium-de --push-keepass-db --push-chezmoi
 ```
 
 `adopt-my-fork.sh` expects the fork to exist already. To fork into an organization use the owner dropdown on github.com or `gh repo fork <upstream> --org <org> --clone=false`.
