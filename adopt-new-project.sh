@@ -27,7 +27,7 @@ ENCRYPTED_KEEPASS_PASSWORD=${SSH_DIR}/keepass-password.age
 
 DEFAULT_KEEPASS_DB="$HOME/src/chazre/KeePassDB.kdbx"
 DEFAULT_DEPLOYMENT_KEYS_DIR="$HOME/.ssh/github_deploy_keys"
-DEFAULT_DEPLOYMENT_KEYS_GROUP_PATH_IN_DB="/Home/SSH/GitHub Deploy Keys"
+DEFAULT_DEPLOYMENT_KEYS_GROUP_PATH_IN_DB="$(get_default_deployment_keys_group_path_for_organization "GitHub")"
 DEFAULT_PROJECT_DIR=$(pwd)
 
 script_name=$(basename $0 | rev | cut -d / -f 1 | rev)
@@ -97,7 +97,7 @@ $script_name ~/src/new-project \\
 
 Example in an organization:
 $script_name ~/src/new-project \\
-  --organization=bdellium \\
+  --organization=bdellium-de \\
   --private \\
   --push-keepass-db \\
   --push-chezmoi \\
@@ -150,7 +150,7 @@ parse_cli() {
                         PROJECT_DESCRIPTION="${OPTARG#*=}" ;;
                     organization=*)
                         ORGANIZATION="${OPTARG#*=}" ;;
-                    deploy-key-dir=*)
+                    deploy-keys-dir=*)
                         DEPLOYMENT_KEYS_DIR="${OPTARG#*=}" ;;
                     keepass-db=*)
                         KEEPASS_DB="${OPTARG#*=}" ;;
@@ -181,7 +181,6 @@ set_color_variables
 
 set_defaults
 parse_cli "$@"
-set_defaults_depending_on_the_organization
 
 exit_if_remote_has_changed "$(dirname $KEEPASS_DB)" "$(chezmoi source-path)"
 exit_if_no_commits "$PROJECT_DIR"

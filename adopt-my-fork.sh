@@ -73,7 +73,7 @@ OPTIONS
                            with --organization.
 
 FLAGS
-    -K, --push-keepass     Commit and push the KeePass DB
+    -K, --push-keepass-db  Commit and push the KeePass DB
     -C, --push-chezmoi     Commit and push the chezmoi dotfiles
     -h, --help             Prints this help text
 
@@ -81,13 +81,13 @@ Example:
 $script_name dotfiles-1 \\
   --deploy-keys-dir=~/path/to/deploy_keys \\
   --keepass-db=~/path/to/KeePassDB.kdbx \\
-  --push-keepass \\
+  --push-keepass-db \\
   --push-chezmoi \\
 
 Example for a fork in an organization:
 $script_name dotfiles-1 \\
   --organization=bdellium-de \\
-  --push-keepass \\
+  --push-keepass-db \\
   --push-chezmoi \\
 EOF
 )
@@ -127,7 +127,7 @@ parse_cli() {
                 case "${OPTARG}" in
                     organization=*)
                         ORGANIZATION="${OPTARG#*=}" ;;
-                    deploy-key-dir=*)
+                    deploy-keys-dir=*)
                         DEPLOYMENT_KEYS_DIR="${OPTARG#*=}" ;;
                     keepass-db=*)
                         KEEPASS_DB="${OPTARG#*=}" ;;
