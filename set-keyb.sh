@@ -1,23 +1,36 @@
 #!/usr/bin/env sh
 
-# Core command to set Colemak-DH keyboard layout in X11
-switch_x11_layout() {
+# run in VT: sets either Colemak-DH or the US layout
+# run in X: sets either the US layout or my two Colemak layouts (Colemak-DH, Colemak-DH-CZ)
+# in both cases it sets the delay and repeat rate to "fast" (250, 30)
+
+
+# Core command to swap my two colemak layouts (Colemak-DH, Colemak-DH-CZ)
+# with the standard US keyboard layout in X11.
+swap_x11_layout() {
     if [ "$layout" = "colemak" ]; then
+        # Colemak-DH-CZ is located in my user's local xkb directory,
+        # and there is no precompiled version of it.
+        # Hence, we need to use the -print option to output the uncompiled code
+        # to stdout and let the xkb compiler read it; (we set its `source` to `-`)
         setxkbmap -model pc105 \
-                  -layout us \
-                  -variant colemak_dh \
-                  caps:escape_shifted_capslock \
-                  2>/dev/null || true
+                  -layout us,cz_colemak \
+                  -variant colemak_dh,colemak_dh_cz \
+                  -option caps:escape_shifted_capslock \
+                  -option grp:alt_shift_toggle \
+                  -option fkeys:basic_13_24 \
+                  -print | \
+        xkbcomp -w0 -I"${XDG_CONFIG_HOME:-$HOME/.config}/xkb" - "$DISPLAY"
     else
         setxkbmap -model pc105 \
-                  -layout us
-                  2>/dev/null || true
+                  -layout us \
+                  -option ""
     fi
     xset r rate 250 30
 }
 
 
-switch_vt_layout() {
+swap_vt_layout() {
     echo "Setting virtual terminal keyboard layout" >&2
     if [ "$layout" = "colemak" ]; then
         kbdcontrol -r fast -l colemak-dh.iso.acc.kbd || true
@@ -27,49 +40,19 @@ switch_vt_layout() {
 }
 
 
-# Connect to X server and set keyboard layout
-set_x11_colemak() {
-    real_user=$(logname 2>/dev/null || echo "${SUDO_USER:-}")
-
-    if [ -z "$real_user" ] || [ "$real_user" = "root" ]; then
-        echo "Warning: Could not determine original user" >&2
-        return 1
-    fi
-
-    DISPLAY=${DISPLAY:-:0}
-    export DISPLAY
-
-    user_home=$(getent passwd "$real_user" | cut -d: -f6)
-    user_xauth="$user_home/.Xauthority"
-
-    if [ -f "$user_xauth" ]; then
-        export XAUTHORITY="$user_xauth"
-    fi
-
-    if command -v xdpyinfo >/dev/null 2>&1 && xdpyinfo >/dev/null 2>&1; then
-        echo "Setting X11 keyboard layout (DISPLAY=$DISPLAY)" >&2
-        use_colemak_layout
-        return 0
-    else
-        echo "Warning: Cannot connect to X server (DISPLAY=$DISPLAY)" >&2
-        return 1
-    fi
-}
-
-# Set keyboard layout
-
+# Swap the keyboard layout
 layout=$1
 case "$(tty 2>/dev/null)" in
     /dev/ttyv* | /dev/console | /dev/tty*)
         # We are on a virtual console
         if command -v kbdmap >/dev/null 2>&1; then
-            switch_vt_layout
+            swap_vt_layout
         fi
         ;;
     *)
         # We are not on a virtual console, this could be X11, SSH, tmux, etc.
         if command -v setxkbmap >/dev/null 2>&1; then
-            switch_x11_layout
+            swap_x11_layout
         fi
         ;;
 esac
