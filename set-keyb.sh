@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 
-# run in VT: toggle between US layout and Colemak-DH
-# run in X: toggle between US layout and my two Colemak layouts (Colemak-DH, Colemak-DH-CZ)
+# run in VT: sets either Colemak-DH or the US layout
+# run in X: sets either the US layout or my two Colemak layouts (Colemak-DH, Colemak-DH-CZ)
 # in both cases it sets the delay and repeat rate to "fast" (250, 30)
 
 
@@ -12,22 +12,19 @@ swap_x11_layout() {
         # Colemak-DH-CZ is located in my user's local xkb directory,
         # and there is no precompiled version of it.
         # Hence, we need to use the -print option to output the uncompiled code
-        # to stdin and let the xkb compiler read it
+        # to stdout and let the xkb compiler read it; (we set its `source` to `-`)
         setxkbmap -model pc105 \
-                  -layout us,cz \
+                  -layout us,cz_colemak \
                   -variant colemak_dh,colemak_dh_cz \
                   -option caps:escape_shifted_capslock \
                   -option grp:alt_shift_toggle \
                   -option fkeys:basic_13_24 \
                   -print | \
-        # xkbcomp [option] source [destination]
-        xkbcomp -w0 -I"$XDG_CONFIG_HOME/xkb" - "$DISPLAY" \
-        2>/dev/null || true
+        xkbcomp -w0 -I"${XDG_CONFIG_HOME:-$HOME/.config}/xkb" - "$DISPLAY"
     else
         setxkbmap -model pc105 \
                   -layout us \
-                  -opotion "" \
-                  2>/dev/null || true
+                  -option ""
     fi
     xset r rate 250 30
 }
