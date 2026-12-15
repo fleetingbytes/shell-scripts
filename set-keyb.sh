@@ -1,5 +1,8 @@
 #!/usr/bin/env sh
 
+# Usage: set-keyb.sh colemak
+#        set-keyb.sh us
+#
 # run in VT: sets either Colemak-DH or the US layout
 # run in X: sets either the US layout or my two Colemak layouts (Colemak-DH, Colemak-DH-CZ)
 # in both cases it sets the delay and repeat rate to "fast" (250, 30)
